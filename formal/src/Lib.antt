@@ -1,0 +1,34 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Mechanized AnTT formal verification suite for rattle-ocb (AEAD / BIP-39 / OCB3 framing & bit-budget bounds).
+from std.Nat use add-sub_cancel, add-sub_cancel_left, add-sub_of_le, add_assoc, le_trans, ℕ, ◌+◌, ◌-◌, ◌≤◌
+from std.Path use ◌≡◌
+
+pub record SealedPacket : Type 0 where
+  pub aad_len : ℕ
+  pub ct_len : ℕ
+  pub tag_len : ℕ
+
+unfoldable pub packet_total : SealedPacket → ℕ
+packet_total p = (p.aad_len + p.ct_len) + p.tag_len
+
+pub theorem_strip_ocb_tag :
+    (p : SealedPacket) → packet_total p - p.tag_len ≡ p.aad_len + p.ct_len
+unfolding packet_total
+theorem_strip_ocb_tag p = add-sub_cancel (p.aad_len + p.ct_len) p.tag_len
+
+pub theorem_strip_aad :
+    (a c : ℕ) → (a + c) - a ≡ c
+theorem_strip_aad a c = add-sub_cancel_left a c
+
+pub theorem_entropy_checksum_conservation :
+    (total ent : ℕ) → ent ≤ total → ent + (total - ent) ≡ total
+theorem_entropy_checksum_conservation _ _ h = add-sub_of_le h
+
+pub theorem_depth_trans :
+    (a b c : ℕ) → a ≤ b → b ≤ c → a ≤ c
+theorem_depth_trans _ _ _ h1 h2 = le_trans h1 h2
+
+pub theorem_packet_assoc :
+    (a b c : ℕ) → (a + b) + c ≡ a + (b + c)
+theorem_packet_assoc a b c = add_assoc a b c
